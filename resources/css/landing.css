@@ -1,0 +1,31 @@
+@layer components {
+    .colorspark-theme {
+        @apply bg-background font-nunito text-foreground;
+    }
+
+    .colorspark-theme h1,
+    .colorspark-theme h2,
+    .colorspark-theme h3,
+    .colorspark-theme h4,
+    .colorspark-theme h5,
+    .colorspark-theme h6 {
+        @apply font-fredoka;
+    }
+}
+
+@layer utilities {
+    .text-gradient-hero {
+        background: var(--gradient-hero);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .bg-gradient-hero {
+        background: var(--gradient-hero);
+    }
+
+    .bg-gradient-fun {
+        background: var(--gradient-fun);
+    }
+}

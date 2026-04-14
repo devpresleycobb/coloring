@@ -5,6 +5,8 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-fredoka: 'Fredoka', ui-sans-serif, sans-serif;
+    --font-nunito: 'Nunito', ui-sans-serif, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -37,6 +39,12 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
+    --color-fun-green: hsl(var(--fun-green));
+    --color-fun-purple: hsl(var(--fun-purple));
+    --color-fun-orange: hsl(var(--fun-orange));
+    --color-fun-pink: hsl(var(--fun-pink));
+    --color-fun-blue: hsl(var(--fun-blue));
+    --color-fun-yellow: hsl(var(--fun-yellow));
 
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
@@ -52,6 +60,12 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    --shadow-playful: var(--shadow-playful-value);
+    --shadow-card: var(--shadow-card-value);
+    --animate-float: float 3s ease-in-out infinite;
+    --animate-wiggle: wiggle 2s ease-in-out infinite;
+    --animate-pop-in: pop-in 0.4s ease-out forwards;
 }
 
 :root {
@@ -123,4 +137,71 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+}
+
+.colorspark-theme {
+    --background: 45 100% 98%;
+    --foreground: 240 20% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 20% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 20% 20%;
+    --primary: 220 85% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 340 75% 60%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 45 30% 92%;
+    --muted-foreground: 240 10% 45%;
+    --accent: 45 95% 58%;
+    --accent-foreground: 240 20% 20%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 45 30% 88%;
+    --input: 45 30% 88%;
+    --ring: 220 85% 55%;
+    --radius: 1rem;
+    --fun-green: 145 65% 48%;
+    --fun-purple: 270 65% 60%;
+    --fun-orange: 25 95% 58%;
+    --fun-pink: 340 75% 60%;
+    --fun-blue: 220 85% 55%;
+    --fun-yellow: 45 95% 58%;
+    --gradient-hero: linear-gradient(135deg, hsl(220 85% 55%) 0%, hsl(270 65% 60%) 50%, hsl(340 75% 60%) 100%);
+    --gradient-fun: linear-gradient(135deg, hsl(45 95% 58%) 0%, hsl(25 95% 58%) 50%, hsl(340 75% 60%) 100%);
+    --shadow-playful-value: 0 8px 30px -8px hsl(220 85% 55% / 0.25);
+    --shadow-card-value: 0 4px 20px -4px hsl(240 20% 20% / 0.08);
+}
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes wiggle {
+    0%,
+    100% {
+        transform: rotate(-2deg);
+    }
+
+    50% {
+        transform: rotate(2deg);
+    }
+}
+
+@keyframes pop-in {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
