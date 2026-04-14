@@ -1,0 +1,4 @@
+interface:
+  display_name: "Route Smoke Test"
+  short_description: "Smoke test affected routes with Playwright CLI"
+  default_prompt: "Run a Playwright CLI smoke test on the affected routes for my recent feature and report page-load failures, broken links, console errors, failed requests, and missing setup."

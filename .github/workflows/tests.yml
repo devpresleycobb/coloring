@@ -1,0 +1,108 @@
+name: tests
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - master
+      - workos
+  pull_request:
+    branches:
+      - develop
+      - main
+      - master
+      - workos
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      pgsql:
+        image: pgvector/pgvector:0.8.2-pg18-trixie
+        env:
+          POSTGRES_DB: laravel
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U sail -d laravel"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    strategy:
+      matrix:
+        php-version: ['8.4', '8.5']
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: testing
+      DB_USERNAME: sail
+      DB_PASSWORD: password
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: composer:v2
+          coverage: xdebug
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install Node Dependencies
+        run: npm ci
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Generate Wayfinder Files
+        run: php artisan wayfinder:generate --with-form --silent
+
+      - name: Prepare PostgreSQL Databases
+        run: |
+          php -r '
+          $username = getenv("DB_USERNAME");
+          $password = getenv("DB_PASSWORD");
+          $host = getenv("DB_HOST");
+          $port = getenv("DB_PORT");
+
+          $admin = new PDO("pgsql:host={$host};port={$port};dbname=postgres", $username, $password, [
+              PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+          ]);
+
+          $exists = $admin->query("SELECT 1 FROM pg_database WHERE datname = '\''testing'\''")->fetchColumn();
+
+          if (! $exists) {
+              $admin->exec("CREATE DATABASE testing");
+          }
+
+          foreach (["laravel", "testing"] as $database) {
+              $pdo = new PDO("pgsql:host={$host};port={$port};dbname={$database}", $username, $password, [
+                  PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+              ]);
+
+              $pdo->exec("CREATE EXTENSION IF NOT EXISTS vector");
+          }
+          '
+
+      - name: Build Assets
+        run: npm run build
+
+      - name: Tests
+        run: ./vendor/bin/pest

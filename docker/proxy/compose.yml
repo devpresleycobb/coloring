@@ -1,0 +1,29 @@
+services:
+    traefik:
+        image: 'traefik:v3.6.12'
+        container_name: local-http-proxy
+        restart: unless-stopped
+        command:
+            - --entrypoints.web.address=:80
+            - --providers.docker=true
+            - --providers.docker.exposedbydefault=false
+            - --providers.docker.network=local-http-proxy
+            - --providers.file.directory=/etc/traefik/dynamic
+            - --providers.file.watch=true
+            - --log.level=INFO
+        labels:
+            dev.jarvisedowney.proxy.managed: 'true'
+        ports:
+            - '80:80'
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        volumes:
+            - '${LOCAL_HTTP_PROXY_DYNAMIC_DIR:-./dynamic}:/etc/traefik/dynamic'
+            - '/var/run/docker.sock:/var/run/docker.sock:ro'
+        networks:
+            - proxy
+
+networks:
+    proxy:
+        external: true
+        name: local-http-proxy

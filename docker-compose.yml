@@ -1,0 +1,138 @@
+services:
+    laravel.test:
+        build:
+            context: ./vendor/laravel/sail/runtimes/8.5
+            dockerfile: Dockerfile
+            args:
+                WWWGROUP: '${WWWGROUP}'
+        image: sail-8.5/app
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        ports:
+            - '${APP_PORT:-80}:80'
+            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+            XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
+            XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
+            IGNITION_LOCAL_SITES_PATH: '${PWD}'
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=local-http-proxy"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-app.entrypoints=web"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-app.rule=Host(`${APP_PROXY_HOST:-laravel.localhost}`)"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-app.service=${APP_PROXY_SLUG:-laravel}-app"
+            - "traefik.http.services.${APP_PROXY_SLUG:-laravel}-app.loadbalancer.server.port=80"
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            sail: ~
+            proxy: ~
+        depends_on:
+            - redis
+            - mailpit
+            - pgsql
+    redis:
+        image: 'redis:alpine'
+        ports:
+            - '${FORWARD_REDIS_PORT:-6379}:6379'
+        volumes:
+            - 'sail-redis:/data'
+        networks:
+            - sail
+        healthcheck:
+            test:
+                - CMD
+                - redis-cli
+                - ping
+            retries: 3
+            timeout: 5s
+    redis-commander:
+        image: 'rediscommander/redis-commander:latest'
+        environment:
+            REDIS_HOSTS: 'local:redis:6379'
+        ports:
+            - '${FORWARD_REDIS_COMMANDER_PORT:-8081}:8081'
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=local-http-proxy"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-redis.entrypoints=web"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-redis.rule=Host(`${REDIS_COMMANDER_PROXY_HOST:-laravel.redis.localhost}`)"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-redis.service=${APP_PROXY_SLUG:-laravel}-redis"
+            - "traefik.http.services.${APP_PROXY_SLUG:-laravel}-redis.loadbalancer.server.port=8081"
+        networks:
+            sail: ~
+            proxy: ~
+        depends_on:
+            - redis
+    mailpit:
+        image: 'axllent/mailpit:latest'
+        ports:
+            - '${FORWARD_MAILPIT_PORT:-1025}:1025'
+            - '${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025'
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=local-http-proxy"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-mail.entrypoints=web"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-mail.rule=Host(`${MAILPIT_PROXY_HOST:-laravel.mail.localhost}`)"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-mail.service=${APP_PROXY_SLUG:-laravel}-mail"
+            - "traefik.http.services.${APP_PROXY_SLUG:-laravel}-mail.loadbalancer.server.port=8025"
+        networks:
+            sail: ~
+            proxy: ~
+    adminer:
+        image: 'adminer:5'
+        ports:
+            - '${FORWARD_DB_ADMIN_PORT:-8082}:8080'
+        environment:
+            ADMINER_DEFAULT_SERVER: pgsql
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=local-http-proxy"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-sql.entrypoints=web"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-sql.rule=Host(`${DB_ADMIN_PROXY_HOST:-laravel.sql.localhost}`)"
+            - "traefik.http.routers.${APP_PROXY_SLUG:-laravel}-sql.service=${APP_PROXY_SLUG:-laravel}-sql"
+            - "traefik.http.services.${APP_PROXY_SLUG:-laravel}-sql.loadbalancer.server.port=8080"
+        networks:
+            sail: ~
+            proxy: ~
+        depends_on:
+            - pgsql
+    pgsql:
+        image: 'pgvector/pgvector:0.8.2-pg18-trixie'
+        ports:
+            - '${FORWARD_DB_PORT:-5432}:5432'
+        environment:
+            PGPASSWORD: '${DB_PASSWORD:-secret}'
+            POSTGRES_DB: '${DB_DATABASE}'
+            POSTGRES_USER: '${DB_USERNAME}'
+            POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
+        volumes:
+            - 'sail-pgsql:/var/lib/postgresql'
+            - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
+            - './docker/pgsql/init/20-enable-vector.sql:/docker-entrypoint-initdb.d/20-enable-vector.sql'
+        networks:
+            - sail
+        healthcheck:
+            test:
+                - CMD
+                - pg_isready
+                - '-q'
+                - '-d'
+                - '${DB_DATABASE}'
+                - '-U'
+                - '${DB_USERNAME}'
+            retries: 3
+            timeout: 5s
+networks:
+    sail:
+        driver: bridge
+    proxy:
+        external: true
+        name: local-http-proxy
+volumes:
+    sail-redis:
+        driver: local
+    sail-pgsql:
+        driver: local

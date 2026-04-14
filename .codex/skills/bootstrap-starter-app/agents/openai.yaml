@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bootstrap Starter App"
+  short_description: "Create a fresh app from this starter kit"
+  default_prompt: "Bootstrap a new Laravel app from this starter kit into ~/projects with a fresh git repo whose first commit is exactly the starter kit, seed a README from the app brief in a second commit, start it locally, and verify the root and login routes."
